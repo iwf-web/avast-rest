@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -151,7 +152,7 @@ func (s *Scanner) Version() (string, error) {
 }
 
 // IsHealthy verifies that the Avast daemon is reachable and, if
-// maxSignatureAgeHours > 0, that the VDF directory is not older than
+// maxSignatureAgeHours > 0, that the last signature update is not older than
 // maxSignatureAgeHours.
 func (s *Scanner) IsHealthy(maxSignatureAgeHours int64) error {
 	if _, err := s.Version(); err != nil {
@@ -162,9 +163,12 @@ func (s *Scanner) IsHealthy(maxSignatureAgeHours int64) error {
 		return nil
 	}
 
-	fi, err := os.Stat(s.vdfDir)
+	// vpsupdate only writes below defs/ and replaces defs/aswdefs.ini on every
+	// successful update, so its mtime reflects the last signature update.
+	// The mtime of vdfDir itself is not touched by updates.
+	fi, err := os.Stat(filepath.Join(s.vdfDir, "defs", "aswdefs.ini"))
 	if err != nil {
-		// If the directory doesn't exist we can't check the age; treat as healthy.
+		// If the file doesn't exist we can't check the age; treat as healthy.
 		return nil
 	}
 	ageHours := time.Since(fi.ModTime()).Hours()

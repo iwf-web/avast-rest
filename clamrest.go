@@ -49,6 +49,15 @@ func healthcheck(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+// healthz is a liveness check: returns 200 when the scanner daemon is reachable and 503 otherwise.
+func healthz(w http.ResponseWriter, r *http.Request) {
+	if err := sc.IsHealthy(0); err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
 // scanFileHandler scans a file whose absolute path is given via ?path=.
 func scanFileHandler(w http.ResponseWriter, r *http.Request) {
 	paths, ok := r.URL.Query()["path"]
@@ -137,6 +146,7 @@ func main() {
 	mux.HandleFunc("GET /scanFile", scanFileHandler)
 	mux.HandleFunc("GET /version", versionHandler)
 	mux.HandleFunc("GET /healthcheck", healthcheck)
+	mux.HandleFunc("GET /healthz", healthz)
 
 	// HTTP server with h2c support
 	var protocols http.Protocols

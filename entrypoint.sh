@@ -39,7 +39,16 @@ echo "Downloading Avast virus definitions..."
 /usr/lib/avast/vpsupdate
 
 echo "Starting Avast daemon..."
-/usr/bin/avast &
+# Supervise the daemon: restart it whenever it exits (e.g. crash during VPS reload).
+# rc > 128 means it was killed by signal (rc - 128), e.g. 139 = SIGSEGV, 134 = SIGABRT.
+(
+    while true; do
+        rc=0
+        /usr/bin/avast || rc=$?  # '|| rc=' keeps set -e from ending the loop
+        echo "Avast daemon exited with rc=${rc}, restarting in 2s..."
+        sleep 2
+    done
+) &
 
 for i in $(seq 1 30); do
     [ -S /var/run/avast/scan.sock ] && break
@@ -51,8 +60,8 @@ done
     while true; do
         sleep 14400
         echo "Updating Avast virus definitions..."
-        /usr/lib/avast/vpsupdate && \
-            kill -HUP "$(cat /var/run/avast/avast.pid)" 2>/dev/null || true
+        # vpsupdate sends SIGHUP to the daemon itself after a successful update
+        /usr/lib/avast/vpsupdate || true
     done
 ) &
 
