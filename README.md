@@ -38,6 +38,7 @@ docker run -p 9000:9000 \
 | `/scanFile?path=/absolute/path` | GET    | Scan a file by absolute path. Returns status, description and filename.|
 | `/version`                      | GET    | Returns the Avast engine/VPS version.                                  |
 | `/healthcheck`                  | GET    | Returns `200` if scanner is healthy and signatures are fresh.          |
+| `/healthz`                      | GET    | Liveness: `200` if the scanner daemon is reachable, else `503`. Ignores signature age. |
 
 ### Status Codes
 
@@ -73,6 +74,20 @@ $ curl http://localhost:9000/version
 ```bash
 $ curl -i http://localhost:9000/healthcheck
 HTTP/1.1 200 OK
+```
+
+### Kubernetes probes
+
+Use `/healthz` for the liveness probe. Do not use `/healthcheck` there: it returns `420` for stale
+signatures, which would restart a pod that can still scan.
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 9000
+  periodSeconds: 30
+  failureThreshold: 3
 ```
 
 ## Configuration

@@ -1,5 +1,9 @@
 # Changelog
 
+`1.0.7` (2026-11-26)
+- fix: signature age for `/healthcheck` is now taken from `defs/aswdefs.ini` (the mtime of the VDF directory was not updated by `vpsupdate`)
+- add `/healthz` liveness endpoint (daemon reachable, ignores signature age)
+
 `1.0.6` (2026-07-03)
 - generalize GO version to 1.26.*
 
