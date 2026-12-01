@@ -163,17 +163,36 @@ func (s *Scanner) IsHealthy(maxSignatureAgeHours int64) error {
 		return nil
 	}
 
-	// vpsupdate only writes below defs/ and replaces defs/aswdefs.ini on every
-	// successful update, so its mtime reflects the last signature update.
-	// The mtime of vdfDir itself is not touched by updates.
-	fi, err := os.Stat(filepath.Join(s.vdfDir, "defs", "aswdefs.ini"))
-	if err != nil {
-		// If the file doesn't exist we can't check the age; treat as healthy.
+	lastUpdate, ok := latestModTime(filepath.Join(s.vdfDir, "defs"))
+	if !ok {
+		// No definitions found, we can't check the age; treat as healthy.
 		return nil
 	}
-	ageHours := time.Since(fi.ModTime()).Hours()
+	ageHours := time.Since(lastUpdate).Hours()
 	if ageHours > float64(maxSignatureAgeHours) {
 		return fmt.Errorf("Avast signatures too old: %.0fh (max %dh)", ageHours, maxSignatureAgeHours)
 	}
 	return nil
+}
+
+// latestModTime returns the newest mtime of all entries directly below dir.
+// Full updates create a defs/<VPS> directory and rewrite aswdefs.ini, while the
+// more frequent stream updates only create defs/<VPS>_stream directories, so the
+// newest entry reflects the last signature update of either kind.
+func latestModTime(dir string) (time.Time, bool) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return time.Time{}, false
+	}
+	var latest time.Time
+	for _, e := range entries {
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		if info.ModTime().After(latest) {
+			latest = info.ModTime()
+		}
+	}
+	return latest, !latest.IsZero()
 }

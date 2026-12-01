@@ -105,6 +105,24 @@ livenessProbe:
 | `AVAST_REPORT_PUP`              | `0`               | Report potentially unwanted programs (`-u` flag, 0/1)        |
 | `AVAST_REPORT_TOOLS`            | `0`               | Report tools/hacktools (`-T` flag, 0/1)                      |
 
+## Virus definition updates
+
+The image does not run systemd, so the `avast-vpsupdate.timer` / `avast.socket` units shipped with the
+package are not active. The container is set up as described in the tech docs, section
+*"Installing in a container or with alternative init system"*
+([avast-techdoc.pdf](https://repo.avcdn.net/linux-av/doc/avast-techdoc.pdf)):
+
+- `entrypoint.sh` runs `/usr/lib/avast/vpsupdate` once at startup (the daemon cannot start without a VPS)
+  and then every 4 hours (the docs recommend 4 hours). `vpsupdate` sends `SIGHUP` to the daemon itself
+  after a successful update.
+- `STREAMING_UPDATES = 1` is set in `avast.conf`. The daemon then receives updates as soon as they are
+  released. The docs state that streaming updates do not replace the regular `vpsupdate` runs.
+
+`/healthcheck` takes the signature age from the newest entry in `/var/lib/avast/defs/`. Full updates create
+a `defs/<VPS>` directory and rewrite `aswdefs.ini`. Streaming updates only create
+`defs/<VPS>_stream` directories. `scan -V` (and `/version`) reports only the VPS version of the last full
+update and does not change with streaming updates.
+
 ## Protocol Support
 
 The service supports HTTP/1.1 and unencrypted HTTP/2 (h2c):

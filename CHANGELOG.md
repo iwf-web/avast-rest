@@ -1,5 +1,8 @@
 # Changelog
 
+`1.0.8` (2026-12-01)
+- fix: signature age for `/healthcheck` now uses the newest entry in `defs/` (stream updates create `defs/<VPS>_stream` directories without touching `aswdefs.ini`)
+
 `1.0.7` (2026-11-26)
 - fix: signature age for `/healthcheck` is now taken from `defs/aswdefs.ini` (the mtime of the VDF directory was not updated by `vpsupdate`)
 - add `/healthz` liveness endpoint (daemon reachable, ignores signature age)
