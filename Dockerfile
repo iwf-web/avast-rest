@@ -1,4 +1,4 @@
-ARG GO_VERSION=1.26
+ARG GO_VERSION=1.27
 FROM golang:${GO_VERSION} AS build
 
 WORKDIR /go/src
@@ -8,20 +8,22 @@ RUN cd /go/src/avast-rest && go mod tidy && go build -v
 # ── Runtime image ────────────────────────────────────────────────────────────
 FROM debian:bookworm-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Upgrade base packages too: the base image lags behind Debian security fixes,
+# which otherwise fails the Trivy scan for already fixed CVEs.
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
-        gnupg \
-        tzdata
-
-RUN DIST=$(. /etc/os-release; echo "$ID-$VERSION_CODENAME") && echo "deb https://repo.avcdn.net/linux-av/deb $DIST release" > /etc/apt/sources.list.d/avast.list
-
-RUN curl -fsSL https://repo.avcdn.net/linux-av/doc/avast-gpg-key.asc -o /etc/apt/trusted.gpg.d/avast-gpg-key.asc
-RUN apt-get update
-RUN apt-get install -y --no-install-recommends \
+        tzdata && \
+    DIST=$(. /etc/os-release; echo "$ID-$VERSION_CODENAME") && \
+    echo "deb https://repo.avcdn.net/linux-av/deb $DIST release" > /etc/apt/sources.list.d/avast.list && \
+    curl -fsSL https://repo.avcdn.net/linux-av/doc/avast-gpg-key.asc -o /etc/apt/trusted.gpg.d/avast-gpg-key.asc && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
         avast \
-        avast-license
-RUN rm -rf /var/lib/apt/lists/*
+        avast-license && \
+    rm -rf /var/lib/apt/lists/*
 
 # Set timezone
 ENV TZ=Europe/Zurich

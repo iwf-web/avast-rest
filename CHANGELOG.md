@@ -2,6 +2,9 @@
 
 `1.0.8` (2026-12-01)
 - fix: signature age for `/healthcheck` now uses the newest entry in `defs/` (stream updates create `defs/<VPS>_stream` directories without touching `aswdefs.ini`)
+- fix: base image packages are upgraded during build (Trivy: fixed CVEs in libpam, libzstd1, zlib1g)
+- remove unneeded `gnupg` package from the image
+- update GO version to 1.27.*
 
 `1.0.7` (2026-11-26)
 - fix: signature age for `/healthcheck` is now taken from `defs/aswdefs.ini` (the mtime of the VDF directory was not updated by `vpsupdate`)
